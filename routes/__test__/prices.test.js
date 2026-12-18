@@ -173,6 +173,56 @@ describe("/stores", () => {
             });
         });
 
+        // samplePrices[1] (6.66 at store 1) and [2] (1.00 at store 2) are both for item 1
+        describe("price aggregates", () => {
+            it("GET /items/:id/prices returns stats and prices with their stores", async () => {
+                const res = await request(server).get(`/items/${sampleItems[1]._id}/prices`);
+                expect(res.statusCode).toEqual(200);
+                expect(res.body).toHaveLength(1);
+                expect(res.body[0]).toMatchObject({ name: "Bread", lowPrice: 1, highPrice: 6.66, priceCount: 2 });
+                expect(res.body[0].averagePrice).toBeCloseTo(3.83);
+                expect(res.body[0].prices.map((p) => p.store.name).sort()).toEqual(["Corner Store", "Store Number Two"]);
+            });
+
+            it("GET /items/:id/prices returns [] for an item with no prices", async () => {
+                const res = await request(server).get(`/items/${sampleItems[2]._id}/prices`);
+                expect(res.statusCode).toEqual(200);
+                expect(res.body).toEqual([]);
+            });
+
+            it("GET /items/:id/cheapest and /priciest pick the right store", async () => {
+                const cheap = await request(server).get(`/items/${sampleItems[1]._id}/cheapest`);
+                expect(cheap.body[0].price.price).toEqual(1);
+                expect(cheap.body[0].store[0].name).toEqual("Corner Store");
+                const pricey = await request(server).get(`/items/${sampleItems[1]._id}/priciest`);
+                expect(pricey.body[0].price.price).toEqual(6.66);
+                expect(pricey.body[0].store[0].name).toEqual("Store Number Two");
+            });
+
+            it("GET /stores/:id/prices returns each price with its item", async () => {
+                const res = await request(server).get(`/stores/${sampleStores[1]._id}/prices`);
+                expect(res.statusCode).toEqual(200);
+                expect(res.body).toHaveLength(1);
+                expect(res.body[0]).toMatchObject({ name: "Store Number Two", prices: { price: 6.66, onsale: false }, items: { name: "Bread" } });
+            });
+
+            it("POST /prices coerces form strings and rejects missing ids", async () => {
+                const ok = await request(server)
+                    .post("/prices")
+                    .set("Authorization", "Bearer " + token0)
+                    .send({ price: "2.50", onsale: "true", storeId: String(sampleStores[0]._id), itemId: String(sampleItems[2]._id) });
+                expect(ok.statusCode).toEqual(200);
+                expect(ok.body).toMatchObject({ price: 2.5, onsale: true });
+                await request(server).delete("/prices/" + ok.body._id).set("Authorization", "Bearer " + token0);
+
+                const bad = await request(server)
+                    .post("/prices")
+                    .set("Authorization", "Bearer " + token0)
+                    .send({ price: 3 });
+                expect(bad.statusCode).toEqual(400);
+            });
+        });
+
         describe("DELETE / price", () => {
 
             it("should delete a price", async () => {

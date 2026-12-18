@@ -1,39 +1,32 @@
 require('dotenv').config();
-const mongoose = require("mongoose");
-const models = [
-  require("./models/item"),
-  require("./models/price"),
-  require("./models/store"),
-  require("./models/user"),
-];
+const db = require("./db");
 
 module.exports = {};
 
 module.exports.connectDB = async () => {
-  await mongoose.connect(process.env.MONGO_TEST_URI, {});
-  await Promise.all(models.map((m) => m.syncIndexes()));
+  await db.ensureSchema();
 };
 
 module.exports.stopDB = async () => {
-  await mongoose.disconnect();
+  await db.close();
 };
 
 module.exports.clearDB = async () => {
-  await Promise.all(models.map((model) => model.deleteMany()));
+  const conn = await db.getPool().getConnection();
+  try {
+    await conn.query('SET FOREIGN_KEY_CHECKS = 0');
+    for (const table of ['prices', 'items', 'stores', 'users']) {
+      await conn.query(`TRUNCATE TABLE ${table}`);
+    }
+    await conn.query('SET FOREIGN_KEY_CHECKS = 1');
+  } finally {
+    conn.release();
+  }
 };
 
-// module.exports.findOne = async (model, query) => {
-//   const result = await model.findOne(query).lean();
-//   if (result) {
-//     result._id = result._id.toString();
-//   }
-//   return result;
-// };
+module.exports.query = db.query;
 
-// module.exports.find = async (model, query) => {
-//   const results = await model.find(query).lean();
-//   results.forEach((result) => {
-//     result._id = result._id.toString();
-//   });
-//   return results;
-// };
+module.exports.count = async (table) => {
+  const [{ count }] = await db.query(`SELECT COUNT(*) AS count FROM ${table}`);
+  return count;
+};

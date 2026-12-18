@@ -3,6 +3,7 @@ import { AuthToken } from './AuthToken';
 import { useParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import AddPrice from './AddPrice';
+import { API_URL } from './api';
 
 function StoreDetail() {
     const [store, setStore] = useState([]);
@@ -11,8 +12,6 @@ function StoreDetail() {
 
     const params = useParams();
 
-    let API_URL;
-    import.meta.env.VITE_API_URL ? API_URL = `http://${import.meta.env.VITE_API_URL}` : API_URL = 'http://localhost:3000';
 
     useEffect(() => {
 

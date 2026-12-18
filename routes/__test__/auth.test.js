@@ -4,7 +4,6 @@ var jwt = require("jsonwebtoken");
 const server = require("../../server");
 const testUtils = require("../../test-utils");
 
-const User = require("../../models/user");
 
 describe("/auth", () => {
   beforeAll(testUtils.connectDB);
@@ -75,7 +74,7 @@ describe("/auth", () => {
 
       it("should not store raw password", async () => {
         await request(server).post("/auth/signup").send(user0);
-        const users = await User.find().lean();
+        const users = await testUtils.query("SELECT * FROM users");
         users.forEach((user) => {
           expect(Object.values(user).includes(user0.password)).toBe(false);
         });
@@ -114,7 +113,7 @@ describe("/auth", () => {
       it("should not store token on user", async () => {
         const res = await request(server).post("/auth/login").send(user);
         const token = res.body.token;
-        const users = await User.find().lean();
+        const users = await testUtils.query("SELECT * FROM users");
         users.forEach((user) => {
           expect(Object.values(user)).not.toContain(token);
         });
@@ -126,9 +125,7 @@ describe("/auth", () => {
         const decodedToken = jwt.decode(token);
         expect(decodedToken.email).toEqual(user.email);
         expect(decodedToken.roles[0]).toEqual("shopper");
-        expect(decodedToken._id).toMatch(
-          /^(?=[a-f\d]{24}$)(\d+[a-f]|[a-f]+\d)/i,
-        ); // mongo _id regex
+        expect(Number.isInteger(decodedToken._id)).toBe(true);
         expect(decodedToken.password).toBeUndefined();
       });
     });

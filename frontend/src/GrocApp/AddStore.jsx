@@ -1,13 +1,12 @@
 
 import { useState, useContext } from 'react';
 import { AuthToken } from './AuthToken';
+import { API_URL, errorMessage } from './api';
 
 function AddStore({ onStoreAdded }) {
 
     const { authToken } = useContext(AuthToken);
 
-    let API_URL;
-    import.meta.env.VITE_API_URL ? API_URL = `http://${import.meta.env.VITE_API_URL}` : API_URL = 'http://localhost:3000';
 
     const [formData, setFormData] = useState({
         name: '',
@@ -47,8 +46,7 @@ function AddStore({ onStoreAdded }) {
                 }
 
             } else {
-                const error = await response.json();
-                setMessage(`Error: ${error.message || 'Add Store failed'}`);
+                setMessage(errorMessage(response, 'Add Store'));
             }
         } catch (error) {
             setMessage('Network error. Please try again.');
@@ -72,6 +70,7 @@ function AddStore({ onStoreAdded }) {
                 <br />
                 <button type="submit" onClick={handleSubmit}>Add Store</button><br />
             </form>
+            {message && <p>{message}</p>}
         </>
     );
 

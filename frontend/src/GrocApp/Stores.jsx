@@ -2,14 +2,13 @@ import { useState, useEffect, useContext } from 'react';
 import { Link } from "react-router-dom";
 import { AuthToken } from './AuthToken';
 import AddStore from './AddStore';
+import { API_URL } from './api';
 
 function Stores() {
   const [stores, setStores] = useState([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const { authToken } = useContext(AuthToken);
 
-  let API_URL;
-  import.meta.env.VITE_API_URL ? API_URL = `http://${import.meta.env.VITE_API_URL}` : API_URL = 'http://localhost:3000';
 
 
   useEffect(() => {
@@ -34,7 +33,7 @@ function Stores() {
       <h2>Stores</h2>
 
       <ul>
-        {Boolean(stores) && stores.map(store => <li key={store._id}><Link to={store._id}>{store.name}</Link>, {store.location}</li>)}
+        {Boolean(stores) && stores.map(store => <li key={store._id}><Link to={String(store._id)}>{store.name}</Link>, {store.location}</li>)}
       </ul>
 
       <AddStore onStoreAdded={handleStoreAdded} />

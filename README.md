@@ -1,5 +1,19 @@
 # 330-sp25-final-project
 
+## Running on MySQL (December 2026)
+
+The app now uses MySQL/MariaDB (via `mysql2`) instead of MongoDB, and runs at
+**https://davidchick.com/GroceryPrices/** (Express under cPanel Passenger, Node 20).
+
+- `npm run tunnel`: SSH tunnel to the MariaDB server on davidchick.com (local port 3307). Keep it running for local dev and tests.
+- `npm test`: Jest runs against the `dhchick_grocery_test` database (tables are truncated).
+- `npm start`: local server at http://localhost:3000/GroceryPrices/
+- `npm run deploy`: build the frontend, rsync to `~/apps/GroceryPrices` on the host, install deps, restart Passenger.
+
+Settings come from `.env`: `MYSQL_HOST/PORT/USER/PASSWORD/DATABASE`, `JWT_SECRET`, `BASE_PATH`.
+Tables are created on startup (`db.js`). The first account that signs up becomes admin.
+
+
 ## Final Project for Q3 of Fullstack JavaScript
 
 ### Final Project Self Evaluation, June 3rd

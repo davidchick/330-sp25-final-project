@@ -1,12 +1,10 @@
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const server = require("./server");
-const mongoose = require("mongoose");
+const db = require("./db");
 
 const port = process.env.PORT || 3000;
-const MONGO_CONNECT_URI = process.env.MONGO_CONNECT_URI;
 
-mongoose
-  .connect(MONGO_CONNECT_URI, {})
+db.ensureSchema()
   .then(() => {
     server.listen(port, () => {
       console.log(`Server is listening on http://localhost:${port}`);
@@ -14,4 +12,5 @@ mongoose
   })
   .catch((e) => {
     console.error(`Failed to start server:`, e);
+    process.exit(1);
   });

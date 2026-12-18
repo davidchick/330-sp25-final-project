@@ -1,86 +1,52 @@
 const { Router } = require("express");
 const router = Router();
-const jwt = require('jsonwebtoken');
 const itemsDAO = require('../daos/items');
-
-// Authenticate User
-const authenticateUser = (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader) {
-        return res.sendStatus(401);
-    }
-    const token = authHeader.split(' ')[1];
-    try {
-        const user = jwt.verify(token, 'shhhhh');
-        req.user = user;
-        next();
-    } catch (error) {
-        return res.sendStatus(401);
-    }
-};
-
-// Authorize User
-const authorizeUser = (req, res, next) => {
-    if (req.user.roles.includes('admin')) {
-        return next();
-    } else {
-        return res.sendStatus(403);
-    }
-};
+const { authenticateUser, authorizeUser } = require('../middleware/auth');
 
 // Get all prices by item ID
-router.get("/:id/prices", async (req, res, next) => {
-    const { id } = req.params;
-    const prices = await itemsDAO.getPricesForItem(id);
+router.get("/:id/prices", async (req, res) => {
+    const prices = await itemsDAO.getPricesForItem(req.params.id);
     return res.status(200).json(prices);
 });
 
-// Get limit price by item ID
-router.get("/:id/:limit", async (req, res, next) => {
+// Get limit price by item ID: /items/:id/priciest or /items/:id/cheapest
+router.get("/:id/:limit", async (req, res) => {
     const { id, limit } = req.params;
-    let limitValue;
-    limit === 'priciest' ? limitValue = -1 : limitValue = 1;
-    const onePrice = await itemsDAO.getPriceLimit(id, limitValue);
+    const onePrice = await itemsDAO.getPriceLimit(id, limit === 'priciest' ? -1 : 1);
     return res.status(200).json(onePrice);
 });
 
 // Get by item ID
-router.get("/:id", async (req, res, next) => {
-    const { id } = req.params;
-    const oneItem = await itemsDAO.getById(id);
+router.get("/:id", async (req, res) => {
+    const oneItem = await itemsDAO.getById(req.params.id);
     return res.status(200).json(oneItem);
 });
 
 // Get all items
-router.get("/", async (req, res, next) => {
+router.get("/", async (req, res) => {
     const allItems = await itemsDAO.getAll();
     return res.status(200).json(allItems);
 });
 
 // Create a new item
-router.post("/", authenticateUser, authorizeUser, async (req, res, next) => {
-    const newItem = req.body;
-    if (newItem.name) {
-        newItem.userId = req.user;
-        const createdItem = await itemsDAO.create(newItem);
-        return res.status(200).json(createdItem);
+router.post("/", authenticateUser, authorizeUser, async (req, res) => {
+    const { name, description, category } = req.body;
+    if (!name) {
+        return res.status(400).send('name is required');
     }
+    const createdItem = await itemsDAO.create({ name, description, category, userId: req.user._id });
+    return res.status(200).json(createdItem);
 });
 
 // Update an item
-router.put("/:id", authenticateUser, authorizeUser, async (req, res, next) => {
-    const { id } = req.params;
-    const updatedItem = await itemsDAO.updateItem(id, req.body)
+router.put("/:id", authenticateUser, authorizeUser, async (req, res) => {
+    const updatedItem = await itemsDAO.updateItem(req.params.id, req.body);
     return res.status(200).json(updatedItem);
 });
 
 // Admin user can delete an item
-router.delete("/:id", authenticateUser, authorizeUser, async (req, res, next) => {
-    const { id } = req.params;
-    if (!id) {
-        return res.status(400).send('itemid is required');
-    }
-    const deletedItem = await itemsDAO.deleteItem(id);
+router.delete("/:id", authenticateUser, authorizeUser, async (req, res) => {
+    const deletedItem = await itemsDAO.deleteItem(req.params.id);
     return res.status(200).json(deletedItem);
 });
 

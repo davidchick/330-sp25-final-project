@@ -1,12 +1,11 @@
 import { useState, useContext } from 'react';
 import { AuthToken } from './AuthToken';
+import { API_URL, errorMessage } from './api';
 
 function AddItem({ onItemAdded }) {
 
     const { authToken } = useContext(AuthToken);
 
-    let API_URL;
-    import.meta.env.VITE_API_URL ? API_URL = `http://${import.meta.env.VITE_API_URL}` : API_URL = 'http://localhost:3000';
 
     const [formData, setFormData] = useState({
         name: '',
@@ -47,8 +46,7 @@ function AddItem({ onItemAdded }) {
                 }
 
             } else {
-                const error = await response.json();
-                setMessage(`Error: ${error.message || 'Add Item failed'}`);
+                setMessage(errorMessage(response, 'Add Item'));
             }
         } catch (error) {
             setMessage('Network error. Please try again.');
@@ -74,6 +72,7 @@ function AddItem({ onItemAdded }) {
                     <br />
                     <button type="submit" onClick={handleSubmit} disabled={!Boolean(authToken)}>Add Item</button><br />
             </form>
+            {message && <p>{message}</p>}
 
 
         </>

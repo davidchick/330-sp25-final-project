@@ -11,7 +11,7 @@ function GrocRoutes() {
 
     return (
         <>
-            <BrowserRouter>
+            <BrowserRouter basename={import.meta.env.BASE_URL}>
                 <h2> Grocery Price Comparatorizer</h2>
                 <TopNav />
                 <Routes>

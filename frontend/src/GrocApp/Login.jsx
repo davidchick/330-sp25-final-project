@@ -1,10 +1,9 @@
 import { useState, useContext } from 'react';
 import { AuthToken } from './AuthToken';
+import { API_URL, errorMessage } from './api';
 
 export default function Login() {
 
-    let API_URL;
-    import.meta.env.VITE_API_URL ? API_URL = `http://${import.meta.env.VITE_API_URL}` : API_URL = 'http://localhost:3000';
 
     const { authToken, setAuthToken } = useContext(AuthToken);
 
@@ -51,8 +50,7 @@ export default function Login() {
                 // Handle successful login (e.g., redirect, store token, etc.)
                 setAuthToken(result.token);
             } else {
-                const error = await response.json();
-                setMessage(`Error: ${error.message || 'Login failed'}`);
+                setMessage(response.status === 401 ? 'Wrong email or password' : errorMessage(response, 'Login'));
             }
         } catch (error) {
             setMessage('Network error. Please try again.');
@@ -65,7 +63,7 @@ export default function Login() {
     if (authToken) {
 
         return(<>
-<p>login successful! <a href="/"> Log out</a></p>
+<p>login successful! <button onClick={() => setAuthToken('')}>Log out</button></p>
         </>);
 
 

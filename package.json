@@ -7,7 +7,9 @@
     "test": "jest --runInBand",
     "test:watch": "jest --runInBand --watch",
     "test:coverage": "jest --runInBand --coverage",
-    "start": "node index.js"
+    "start": "node index.js",
+    "tunnel": "ssh -N -L 3307:127.0.0.1:3306 davidchick",
+    "deploy": "npm --prefix frontend run build && rsync -az --delete --exclude-from=.deployignore ./ davidchick:apps/GroceryPrices/ && rsync -az --delete frontend/dist/ davidchick:apps/GroceryPrices/frontend/dist/ && ssh davidchick 'cd apps/GroceryPrices && PATH=/opt/cpanel/ea-nodejs20/bin:$PATH npm ci --omit=dev --no-audit --no-fund --loglevel=error && mkdir -p tmp && touch tmp/restart.txt'"
   },
   "repository": {
     "type": "git",
@@ -20,19 +22,19 @@
   },
   "homepage": "https://github.com/davidchick/330-sp25-final-project#readme",
   "dependencies": {
-    "bcrypt": "^5.1.1",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
-    "jest": "^29.7.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.14.1",
-    "nodemon": "^3.1.10",
-    "supertest": "^7.1.1"
+    "mysql2": "^3.27.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.27.0",
     "eslint": "^9.27.0",
-    "globals": "^16.1.0"
+    "globals": "^16.1.0",
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2"
   }
 }

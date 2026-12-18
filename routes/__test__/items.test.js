@@ -4,8 +4,7 @@ var jwt = require("jsonwebtoken");
 const server = require("../../server");
 const testUtils = require("../../test-utils");
 
-const User = require("../../models/user");
-const Item = require("../../models/item");
+const itemsDAO = require("../../daos/items");
 
 describe("/items", () => {
     beforeAll(testUtils.connectDB);
@@ -33,32 +32,32 @@ describe("/items", () => {
         });
 
         describe("GET /", () => {
-            it("should send 401 without a token", async () => {
+            it("should send 200 without a token (reads are public)", async () => {
                 const res = await request(server).get("/items").send(item0);
-                expect(res.statusCode).toEqual(401);
+                expect(res.statusCode).toEqual(200);
             });
 
-            it("should send 401 with a bad token", async () => {
+            it("should send 200 with a bad token (token is ignored)", async () => {
                 const res = await request(server)
                     .get("/items")
                     .set("Authorization", "Bearer BAD")
                     .send();
-                expect(res.statusCode).toEqual(401);
+                expect(res.statusCode).toEqual(200);
             });
         });
 
         describe("GET /:id", () => {
-            it("should send 401 without a token", async () => {
+            it("should send 200 without a token (reads are public)", async () => {
                 const res = await request(server).get("/items/123").send(item0);
-                expect(res.statusCode).toEqual(401);
+                expect(res.statusCode).toEqual(200);
             });
 
-            it("should send 401 with a bad token", async () => {
+            it("should send 200 with a bad token (token is ignored)", async () => {
                 const res = await request(server)
                     .get("/items/456")
                     .set("Authorization", "Bearer BAD")
                     .send();
-                expect(res.statusCode).toEqual(401);
+                expect(res.statusCode).toEqual(200);
             });
         });
 
@@ -99,7 +98,7 @@ describe("/items", () => {
                     .set("Authorization", "Bearer " + token0)
                     .send(item);
                 expect(res.statusCode).toEqual(403);
-                expect(await Item.countDocuments()).toEqual(0);
+                expect(await testUtils.count("items")).toEqual(0);
             });
 
             it("should send 200 to admin user and store item", async () => {
@@ -109,7 +108,7 @@ describe("/items", () => {
                     .send(item);
                 expect(res.statusCode).toEqual(200);
                 expect(res.body).toMatchObject(item);
-                const savedItem = await Item.findOne({ _id: res.body._id }).lean();
+                const savedItem = await itemsDAO.getRaw(res.body._id);
                 expect(savedItem).toMatchObject(item);
             });
         });
@@ -131,9 +130,7 @@ describe("/items", () => {
                     .set("Authorization", "Bearer " + token0)
                     .send({ ...item, category: 'Sporting Goods' });
                 expect(res.statusCode).toEqual(403);
-                const newItem = await Item.findById(originalItem._id).lean();
-                newItem._id = newItem._id.toString();
-                newItem.userId = newItem.userId.toString();
+                const newItem = await itemsDAO.getRaw(originalItem._id);
                 expect(newItem).toMatchObject(originalItem);
             });
 
@@ -143,9 +140,7 @@ describe("/items", () => {
                     .set("Authorization", "Bearer " + adminToken)
                     .send({ ...item, category: 'Sporting Goods' });
                 expect(res.statusCode).toEqual(200);
-                const newItem = await Item.findById(originalItem._id).lean();
-                newItem._id = newItem._id.toString();
-                newItem.userId = newItem.userId.toString();
+                const newItem = await itemsDAO.getRaw(originalItem._id);
                 expect(newItem).toMatchObject({
                     ...originalItem,
                     category: 'Sporting Goods',
@@ -171,7 +166,7 @@ describe("/items", () => {
                     .send();
                 expect(res.statusCode).toEqual(200);
                 const fixedUser = res.body;
-                fixedUser.userId = fixedUser.userId._id.toString();
+                fixedUser.userId = fixedUser.userId._id;
                 expect(res.body).toMatchObject(originalItem);
             });
 
@@ -182,7 +177,7 @@ describe("/items", () => {
                     .send();
                 expect(res.statusCode).toEqual(200);
                 const fixedUser = res.body;
-                fixedUser.userId = fixedUser.userId._id.toString();
+                fixedUser.userId = fixedUser.userId._id;
                 expect(res.body).toMatchObject(originalItem);
             });
         });

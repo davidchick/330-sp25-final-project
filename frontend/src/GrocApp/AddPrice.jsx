@@ -1,5 +1,6 @@
 import { useState, useContext, useEffect } from 'react';
 import { AuthToken } from './AuthToken';
+import { API_URL, errorMessage } from './api';
 
 function AddPrice(props) {
 
@@ -7,8 +8,6 @@ function AddPrice(props) {
     const { authToken } = useContext(AuthToken);
     const [items, setItems] = useState([]);
 
-    let API_URL;
-    import.meta.env.VITE_API_URL ? API_URL = `http://${import.meta.env.VITE_API_URL}` : API_URL = 'http://localhost:3000';
 
     const [formData, setFormData] = useState({
         price: 0,
@@ -44,7 +43,7 @@ function AddPrice(props) {
 
             if (response.ok) {
                 const result = await response.json();
-                setMessage('Store Added!');
+                setMessage('Price Added!');
                 console.log('Success:', result);
                 // Handle successful login (e.g., redirect, store token, etc.)
                 if (onStoreAdded) {
@@ -52,8 +51,7 @@ function AddPrice(props) {
                 }
 
             } else {
-                const error = await response.json();
-                setMessage(`Error: ${error.message || 'Add Store failed'}`);
+                setMessage(errorMessage(response, 'Add Store'));
             }
         } catch (error) {
             setMessage('Network error. Please try again.');
@@ -99,6 +97,7 @@ function AddPrice(props) {
                 <button type="submit" onClick={handleSubmit}>Add Price</button><br />
                 <br />
             </form>
+            {message && <p>{message}</p>}
         </>
     );
 
